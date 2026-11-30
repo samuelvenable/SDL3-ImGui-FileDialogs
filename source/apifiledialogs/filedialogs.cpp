@@ -310,7 +310,7 @@ namespace {
     bool isLightTheme = !isDarkTheme();
     RGBValues result = { 0.0, 0.0, 0.0 };
     GdkRGBA rgbColor = { 0.0, 0.0, 0.0, 1.0 };
-    if (iaLightTheme) gdk_rgba_parse(&rgbColor, "#fafafb");
+    if (isLightTheme) gdk_rgba_parse(&rgbColor, "#fafafb");
     else gdk_rgba_parse(&rgbColor, "#222226");
     result.red = (float)rgbColor.red;
     result.green = (float)rgbColor.green;
@@ -322,7 +322,7 @@ namespace {
     bool isLightTheme = !isDarkTheme();
     RGBValues result = { 0.0, 0.0, 0.0 };
     GdkRGBA rgbColor = { 0.0, 0.0, 0.0, 1.0 };
-    if (iaLightTheme) gdk_rgba_parse(&rgbColor, "#000006cc");
+    if (isLightTheme) gdk_rgba_parse(&rgbColor, "#000006cc");
     else gdk_rgba_parse(&rgbColor, "#ffffff");
     result.red = (float)rgbColor.red;
     result.green = (float)rgbColor.green;
