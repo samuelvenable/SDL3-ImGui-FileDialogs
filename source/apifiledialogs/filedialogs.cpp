@@ -282,94 +282,58 @@ namespace {
   #elif (((defined(__linux__) && !defined(__ANDROID__)) || (defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__) || defined(__OpenBSD__)) || defined(__sun)) && !defined(IFD_USE_BASIC_ICONS))
 
   bool gtkinit = false;
-  RGBValues GetWindowColor() {
+  bool isDarkTheme() {
     if (!gtkinit) {
       gtk_init(nullptr, nullptr);
       setlocale(LC_NUMERIC, "C");
     }
     gtkinit = true;
+    GtkSettings *settings = gtk_settings_get_default();
+    if (!settings) {
+      return false;
+    }
+    gboolean prefer_dark = FALSE;
+    gchar *theme_name = nullptr;
+    g_object_get(settings, "gtk-application-prefer-dark-theme", &prefer_dark, "gtk-theme-name", &theme_name, nullptr);
+    bool is_dark = (prefer_dark == TRUE);
+    if (!is_dark && theme_name != nullptr) {
+      std::string theme(theme_name);
+      if (theme.size() >= 5 && theme.compare(theme.size() - 5, 5, "-dark") == 0) {
+        is_dark = true;
+      }
+    }
+    g_free(theme_name);
+    return is_dark;
+  }
+
+  RGBValues GetWindowColor() {
+    bool isLightTheme = !isDarkTheme();
     RGBValues result = { 0.0, 0.0, 0.0 };
     GdkRGBA rgbColor = { 0.0, 0.0, 0.0, 1.0 };
-    GtkStyleContext *context = gtk_style_context_new();
-    GtkWidgetPath *path = gtk_widget_path_new();
-    gtk_widget_path_append_type(path, GTK_TYPE_WINDOW);
-    gtk_style_context_set_path(context, path);
-    gtk_style_context_add_class(context, "background");
-    gtk_style_context_get(context, GTK_STATE_FLAG_NORMAL, "background-color", &rgbColor, nullptr);
+    if (iaLightTheme) gdk_rgba_parse(&rgbColor, "#fafafb");
+    else gdk_rgba_parse(&rgbColor, "#222226");
     result.red = (float)rgbColor.red;
     result.green = (float)rgbColor.green;
     result.blue = (float)rgbColor.blue;
-    if (path) gtk_widget_path_free(path);
-    if (context) g_object_unref(context);
     return result;
   }
 
   RGBValues GetTextColor() {
-    if (!gtkinit) {
-      gtk_init(nullptr, nullptr);
-      setlocale(LC_NUMERIC, "C");
-    }
-    gtkinit = true;
+    bool isLightTheme = !isDarkTheme();
     RGBValues result = { 0.0, 0.0, 0.0 };
     GdkRGBA rgbColor = { 0.0, 0.0, 0.0, 1.0 };
-    GtkStyleContext *context = gtk_style_context_new();
-    GtkWidgetPath *path = gtk_widget_path_new();
-    gtk_widget_path_append_type(path, GTK_TYPE_WINDOW);
-    gtk_style_context_set_path(context, path);
-    gtk_style_context_add_class(context, "background");
-    gtk_style_context_get_color(context, GTK_STATE_FLAG_NORMAL, &rgbCcolor);
+    if (iaLightTheme) gdk_rgba_parse(&rgbColor, "#000006cc");
+    else gdk_rgba_parse(&rgbColor, "#ffffff");
     result.red = (float)rgbColor.red;
     result.green = (float)rgbColor.green;
     result.blue = (float)rgbColor.blue;
-    if (path) gtk_widget_path_free(path);
-    if (context) g_object_unref(context);
     return result;
   }
 
   RGBValues GetAccentColor() {
-    if (!gtkinit) {
-      gtk_init(nullptr, nullptr);
-      setlocale(LC_NUMERIC, "C");
-    }
-    gtkinit = true;
+    bool isLightTheme = !isDarkTheme();
     RGBValues result = { 0.0, 0.0, 0.0 };
     GdkRGBA rgbColor = { 0.0, 0.0, 0.0, 1.0 };
-    GtkStyleContext *context = gtk_style_context_new();
-    GtkWidgetPath *path = gtk_widget_path_new();
-    gtk_widget_path_append_type(path, GTK_TYPE_WINDOW);
-    gtk_widget_path_iter_set_object_name(path, -1, "window");
-    gtk_widget_path_iter_add_class(path, -1, GTK_STYLE_CLASS_BACKGROUND);
-    gtk_widget_path_iter_add_class(path, -1, "csd");
-    gtk_style_context_set_path(context, path);
-    gtk_style_context_set_screen(context, gdk_screen_get_default());
-    const char *colorNames[] = {
-      "accent_bg_color",
-      "accent_color",
-      "theme_selected_bg_color",
-      nullptr
-    };
-    bool found = false;
-    for (int i = 0; colorNames[i]; i++) {
-      if (gtk_style_context_lookup_color(context, colorNames[i], &rgbColor)) {
-        found = true;
-        break;
-      }
-    }
-    if (!found) {
-      gtk_style_context_save(context);
-      gtk_style_context_set_state(context, GTK_STATE_FLAG_SELECTED);
-      gtk_style_context_get_background_color(context, GTK_STATE_FLAG_SELECTED, &rgbColor);
-      gtk_style_context_restore(context);
-      found = (rgbColor.alpha > 0.0);
-    }
-    if (path) gtk_widget_path_free(path);
-    if (context) g_object_unref(context);
-    if (found) {
-      result.red = (float)rgbColor.red;
-      result.green = (float)rgbColor.green;
-      result.blue = (float)rgbColor.blue;
-      return result;  
-    }
     gdk_rgba_parse(&rgbColor, "#3584e4");
     result.red = (float)rgbColor.red;
     result.green = (float)rgbColor.green;
