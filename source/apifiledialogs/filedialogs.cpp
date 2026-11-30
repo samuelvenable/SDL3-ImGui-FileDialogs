@@ -73,7 +73,14 @@
 #define DIGITS_MIN -999999999999999
 #define DIGITS_MAX  999999999999999
 #if (defined(_WIN32) && defined(_MSC_VER))
+#pragma comment(lib, "dwmapi.lib")
+#pragma comment(lib, "advapi32.lib")
 #pragma comment(lib, "SDL3.lib")
+#endif
+#if defined(_WIN32)
+#ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
+#define DWMWA_USE_IMMERSIVE_DARK_MODE 20
+#endif
 #endif
 
 using std::string;
@@ -83,6 +90,12 @@ using std::vector;
 SDL_Window *dialog = nullptr;
 
 namespace {
+
+  typedef struct {
+    float red;
+    float green;
+    float blue;
+  } RGBValues;
 
   void message_pump() {
     #if defined(_WIN32)
@@ -145,6 +158,223 @@ namespace {
     if (icon == nullptr)
       icon = LoadIconW(nullptr, MAKEINTRESOURCEW(32512));
     return icon;
+  }
+
+  void SwitchToDarkThemeRelativeToCurrentTheme(HWND hWnd) {
+    DWORD value = 1;
+    DWORD dataSize = sizeof(value);
+    LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &value, &dataSize);
+    BOOL isLightTheme = ((status == ERROR_SUCCESS) ? (value == 1) : TRUE);
+    BOOL isDarkTheme = !isLightTheme;
+    DwmSetWindowAttribute(hWnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &isDarkTheme, sizeof(isDarkTheme));
+  }
+
+  RGBValues GetWindowColor() {
+    DWORD value = 1;
+    DWORD dataSize = sizeof(value);
+    LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &value, &dataSize);
+    BOOL isLightTheme = ((status == ERROR_SUCCESS) ? (value == 1) : TRUE);
+    RGBValues result = { 0.0, 0.0, 0.0 };
+    if (isLightTheme) {
+      result.red = (float)(243 / 255);
+      result.green = (float)(243 / 255);
+      result.blue = (float)(243 / 255);
+      return result;
+    }
+    result.red = (float)(32 / 255);
+    result.green = (float)(32 / 255);
+    result.blue = (float)(32 / 255);
+    return result;
+  }
+
+  RGBValues GetTextColor() {
+    DWORD value = 1;
+    DWORD dataSize = sizeof(value);
+    LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &value, &dataSize);
+    BOOL isLightTheme = ((status == ERROR_SUCCESS) ? (value == 1) : TRUE);
+    RGBValues result = { 0.0, 0.0, 0.0 };
+    if (isLightTheme) {
+      result.red = (float)(0 / 255);
+      result.green = (float)(0 / 255);
+      result.blue = (float)(0 / 255);
+      return result;
+    }
+    result.red = (float)(255 / 255);
+    result.green = (float)(255 / 255);
+    result.blue = (float)(255 / 255);
+    return result;
+  }
+
+  RGBValues GetAccentColor() {
+    DWORD color = 0;
+    BOOL opaque = FALSE;
+    RGBValues result = { 0.0, 0.0, 0.0 };
+    if (SUCCEEDED(DwmGetColorizationColor(&rgbColor, &opaque))) {
+      result.red = (float)(((rgbColor >> 16) & 0xFF) / 255);
+      result.green = (float)(((rgbColor >> 8) & 0xFF) / 255);
+      result.blue = (float)((rgbColor & 0xFF) / 255);
+      return result;
+    }
+    result.red = (float)(0 / 255);
+    result.green = (float)(120 / 255);
+    result.blue = (float)(215 / 255);
+    return result; 
+  }
+
+  #elif (defined(__APPLE__) && defined(__MACH__))
+
+  RGBValues GetWindowColor() {
+    @autoreleasepool {
+      [NSApplication sharedApplication];
+      __block RGBValues result = { 0.0, 0.0, 0.0 };
+      __block CGFloat red = 0.0, green = 0.0, blue = 0.0, alpha = 1.0;
+      [NSApp.effectiveAppearance performAsCurrentDrawingAppearance:^{
+        NSColor *windowColor = [NSColor windowBackgroundColor];
+        NSColor *rgbColor = [windowColor colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];  
+        if (rgbColor) {
+          [rgbColor getRed:&red green:&green blue:&blue alpha:&alpha];
+        }
+      }];
+      result.red = (float)red;
+      result.green = (float)green;
+      result.blue = (float)blue;
+      return result;
+    }
+  }
+
+  RGBValues GetTextColor() {
+    @autoreleasepool {
+      [NSApplication sharedApplication];
+      __block RGBValues result = { 0.0, 0.0, 0.0 };
+      __block CGFloat red = 0.0, green = 0.0, blue = 0.0, alpha = 1.0;
+      [NSApp.effectiveAppearance performAsCurrentDrawingAppearance:^{
+        NSColor *textColor = [NSColor labelColor];
+        NSColor *rgbColor = [textColor colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+        if (rgbColor) {
+          [rgbColor getRed:&red green:&green blue:&blue alpha:&alpha];
+        }
+      }];
+      result.red = (float)red;
+      result.green = (float)green;
+      result.blue = (float)blue;
+      return result;
+    }
+  }
+
+  RGBValues GetAccentColor() {
+    @autoreleasepool {
+      [NSApplication sharedApplication];
+      __block RGBValues result = { 0.0, 0.0, 0.0 };
+      __block CGFloat red = 0.0, green = 0.0, blue = 0.0, alpha = 1.0;
+      [NSApp.effectiveAppearance performAsCurrentDrawingAppearance:^{
+        NSColor *accentColor = [NSColor controlAccentColor];
+        NSColor *rgbColor = [accentColor colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+        if (rgbColor) {
+          [rgbColor getRed:&red green:&green blue:&blue alpha:&alpha];
+        }
+      }];
+      result.red = (float)red;
+      result.green = (float)green;
+      result.blue = (float)blue;
+      return result;
+    }
+  }
+  #elif (((defined(__linux__) && !defined(__ANDROID__)) || (defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__) || defined(__OpenBSD__)) || defined(__sun)) && !defined(IFD_USE_BASIC_ICONS))
+
+  bool gtkinit = false;
+  RGBValues GetWindowColor() {
+    if (!gtkinit) {
+      gtk_init(nullptr, nullptr);
+      setlocale(LC_NUMERIC, "C");
+    }
+    gtkinit = true;
+    RGBValues result = { 0.0, 0.0, 0.0 };
+    GdkRGBA rgbColor = { 0.0, 0.0, 0.0, 1.0 };
+    GtkStyleContext *context = gtk_style_context_new();
+    GtkWidgetPath *path = gtk_widget_path_new();
+    gtk_widget_path_append_type(path, GTK_TYPE_WINDOW);
+    gtk_style_context_set_path(context, path);
+    gtk_style_context_add_class(context, "background");
+    gtk_style_context_get(context, GTK_STATE_FLAG_NORMAL, "background-color", &rgbColor, nullptr);
+    result.red = (float)rgbColor.red;
+    result.green = (float)rgbColor.green;
+    result.blue = (float)rgbColor.blue;
+    if (path) gtk_widget_path_free(path);
+    if (context) g_object_unref(context);
+    return result;
+  }
+
+  RGBValues GetTextColor() {
+    if (!gtkinit) {
+      gtk_init(nullptr, nullptr);
+      setlocale(LC_NUMERIC, "C");
+    }
+    gtkinit = true;
+    RGBValues result = { 0.0, 0.0, 0.0 };
+    GdkRGBA rgbColor = { 0.0, 0.0, 0.0, 1.0 };
+    GtkStyleContext *context = gtk_style_context_new();
+    GtkWidgetPath *path = gtk_widget_path_new();
+    gtk_widget_path_append_type(path, GTK_TYPE_WINDOW);
+    gtk_style_context_set_path(context, path);
+    gtk_style_context_add_class(context, "background");
+    gtk_style_context_get_color(context, GTK_STATE_FLAG_NORMAL, &rgbCcolor);
+    result.red = (float)rgbColor.red;
+    result.green = (float)rgbColor.green;
+    result.blue = (float)rgbColor.blue;
+    if (path) gtk_widget_path_free(path);
+    if (context) g_object_unref(context);
+    return result;
+  }
+
+  RGBValues GetAccentColor() {
+    if (!gtkinit) {
+      gtk_init(nullptr, nullptr);
+      setlocale(LC_NUMERIC, "C");
+    }
+    gtkinit = true;
+    RGBValues result = { 0.0, 0.0, 0.0 };
+    GdkRGBA rgbColor = { 0.0, 0.0, 0.0, 1.0 };
+    GtkStyleContext *context = gtk_style_context_new();
+    GtkWidgetPath *path = gtk_widget_path_new();
+    gtk_widget_path_append_type(path, GTK_TYPE_WINDOW);
+    gtk_widget_path_iter_set_object_name(path, -1, "window");
+    gtk_widget_path_iter_add_class(path, -1, GTK_STYLE_CLASS_BACKGROUND);
+    gtk_widget_path_iter_add_class(path, -1, "csd");
+    gtk_style_context_set_path(context, path);
+    gtk_style_context_set_screen(context, gdk_screen_get_default());
+    const char *colorNames[] = {
+      "accent_bg_color",
+      "accent_color",
+      "theme_selected_bg_color",
+      nullptr
+    };
+    bool found = false;
+    for (int i = 0; colorNames[i]; i++) {
+      if (gtk_style_context_lookup_color(context, colorNames[i], &rgbColor)) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      gtk_style_context_save(context);
+      gtk_style_context_set_state(context, GTK_STATE_FLAG_SELECTED);
+      gtk_style_context_get_background_color(context, GTK_STATE_FLAG_SELECTED, &rgbColor);
+      gtk_style_context_restore(context);
+      found = (rgbColor.alpha > 0.0);
+    }
+    if (path) gtk_widget_path_free(path);
+    if (context) g_object_unref(context);
+    if (found) {
+      result.red = (float)rgbColor.red;
+      result.green = (float)rgbColor.green;
+      result.blue = (float)rgbColor.blue;
+      return result;  
+    }
+    gdk_rgba_parse(&rgbColor, "#3584e4");
+    result.red = (float)rgbColor.red;
+    result.green = (float)rgbColor.green;
+    result.blue = (float)rgbColor.blue;
+    return result;
   }
   #endif
 
@@ -260,30 +490,32 @@ namespace {
   void imgui_easy_theming(ImVec3 color_for_text, ImVec3 color_for_head, ImVec3 color_for_area, ImVec3 color_for_body, ImVec3 color_for_pops) {
     ImGuiStyle& style = ImGui::GetStyle();
     style.Colors[ImGuiCol_Text] = ImVec4(color_for_text.x, color_for_text.y, color_for_text.z, 1.00f);
+    style.Colors[ImGuiCol_InputTextCursor] = ImVec4(color_for_text.x, color_for_text.y, color_for_text.z, 1.00f);
     style.Colors[ImGuiCol_TextDisabled] = ImVec4(color_for_text.x, color_for_text.y, color_for_text.z, 0.58f);
     style.Colors[ImGuiCol_WindowBg] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 0.95f);
     style.Colors[ImGuiCol_Border] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 0.00f);
     style.Colors[ImGuiCol_BorderShadow] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 0.00f);
-    style.Colors[ImGuiCol_FrameBg] = ImVec4(color_for_area.x, color_for_area.y, color_for_area.z, 1.00f);
-    style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.78f);
-    style.Colors[ImGuiCol_FrameBgActive] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 1.00f);
     style.Colors[ImGuiCol_TitleBg] = ImVec4(color_for_area.x, color_for_area.y, color_for_area.z, 1.00f);
     style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(color_for_area.x, color_for_area.y, color_for_area.z, 0.75f);
     style.Colors[ImGuiCol_TitleBgActive] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 1.00f);
     style.Colors[ImGuiCol_MenuBarBg] = ImVec4(color_for_area.x, color_for_area.y, color_for_area.z, 0.47f);
-    style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(color_for_area.x, color_for_area.y, color_for_area.z, 1.00f);
+    style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 1.00f);
     style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.21f);
     style.Colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.78f);
     style.Colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 1.00f);
     style.Colors[ImGuiCol_CheckMark] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.80f);
     style.Colors[ImGuiCol_SliderGrab] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.50f);
     style.Colors[ImGuiCol_SliderGrabActive] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 1.00f);
+    style.Colors[ImGuiCol_TableHeaderBg] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 1.0f);
+    style.Colors[ImGuiCol_Header] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 0.76f);
+    style.Colors[ImGuiCol_HeaderHovered] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 0.86f);
+    style.Colors[ImGuiCol_HeaderActive] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 1.00f);
+    style.Colors[ImGuiCol_FrameBg] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 1.00f);
+    style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 0.78f);
+    style.Colors[ImGuiCol_FrameBgActive] = ImVec4(color_for_body.x, color_for_body.y, color_for_body.z, 1.00f);
     style.Colors[ImGuiCol_Button] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.50f);
     style.Colors[ImGuiCol_ButtonHovered] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.86f);
     style.Colors[ImGuiCol_ButtonActive] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 1.00f);
-    style.Colors[ImGuiCol_Header] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.76f);
-    style.Colors[ImGuiCol_HeaderHovered] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.86f);
-    style.Colors[ImGuiCol_HeaderActive] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 1.00f);
     style.Colors[ImGuiCol_ResizeGrip] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.15f);
     style.Colors[ImGuiCol_ResizeGripHovered] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 0.78f);
     style.Colors[ImGuiCol_ResizeGripActive] = ImVec4(color_for_head.x, color_for_head.y, color_for_head.z, 1.00f);
@@ -296,6 +528,26 @@ namespace {
   }
 
   void SetupImGuiStyle2() {
+    #if !defined(IFD_USE_BASIC_ICONS)
+    RGBValues tc = GetTextColor();
+    RGBValues ac = GetAccentColor();
+    RGBValues wc = GetWindowColor();
+    if (ngs::fs::environment_get_variable("IMGUI_TEXT_COLOR_0").empty()) ngs::fs::environment_set_variable("IMGUI_TEXT_COLOR_0", std::to_string(tc.red));
+    if (ngs::fs::environment_get_variable("IMGUI_TEXT_COLOR_1").empty()) ngs::fs::environment_set_variable("IMGUI_TEXT_COLOR_1", std::to_string(tc.green));
+    if (ngs::fs::environment_get_variable("IMGUI_TEXT_COLOR_2").empty()) ngs::fs::environment_set_variable("IMGUI_TEXT_COLOR_2", std::to_string(tc.blue));
+    if (ngs::fs::environment_get_variable("IMGUI_HEAD_COLOR_0").empty()) ngs::fs::environment_set_variable("IMGUI_HEAD_COLOR_0", std::to_string(ac.red));
+    if (ngs::fs::environment_get_variable("IMGUI_HEAD_COLOR_1").empty()) ngs::fs::environment_set_variable("IMGUI_HEAD_COLOR_1", std::to_string(ac.green));
+    if (ngs::fs::environment_get_variable("IMGUI_HEAD_COLOR_2").empty()) ngs::fs::environment_set_variable("IMGUI_HEAD_COLOR_2", std::to_string(ac.blue));
+    if (ngs::fs::environment_get_variable("IMGUI_AREA_COLOR_0").empty()) ngs::fs::environment_set_variable("IMGUI_AREA_COLOR_0", std::to_string(ac.red));
+    if (ngs::fs::environment_get_variable("IMGUI_AREA_COLOR_1").empty()) ngs::fs::environment_set_variable("IMGUI_AREA_COLOR_1", std::to_string(ac.green));
+    if (ngs::fs::environment_get_variable("IMGUI_AREA_COLOR_2").empty()) ngs::fs::environment_set_variable("IMGUI_AREA_COLOR_2", std::to_string(ac.blue));
+    if (ngs::fs::environment_get_variable("IMGUI_BODY_COLOR_0").empty()) ngs::fs::environment_set_variable("IMGUI_BODY_COLOR_0", std::to_string(wc.red));
+    if (ngs::fs::environment_get_variable("IMGUI_BODY_COLOR_1").empty()) ngs::fs::environment_set_variable("IMGUI_BODY_COLOR_1", std::to_string(wc.green));
+    if (ngs::fs::environment_get_variable("IMGUI_BODY_COLOR_2").empty()) ngs::fs::environment_set_variable("IMGUI_BODY_COLOR_2", std::to_string(wc.blue));
+    if (ngs::fs::environment_get_variable("IMGUI_POPS_COLOR_0").empty()) ngs::fs::environment_set_variable("IMGUI_POPS_COLOR_0", std::to_string(wc.red));
+    if (ngs::fs::environment_get_variable("IMGUI_POPS_COLOR_1").empty()) ngs::fs::environment_set_variable("IMGUI_POPS_COLOR_1", std::to_string(wc.green));
+    if (ngs::fs::environment_get_variable("IMGUI_POPS_COLOR_2").empty()) ngs::fs::environment_set_variable("IMGUI_POPS_COLOR_2", std::to_string(wc.blue));
+    #endif
     float text_0 = strtof(ngs::fs::environment_get_variable("IMGUI_TEXT_COLOR_0").c_str(), nullptr);
     float text_1 = strtof(ngs::fs::environment_get_variable("IMGUI_TEXT_COLOR_1").c_str(), nullptr);
     float text_2 = strtof(ngs::fs::environment_get_variable("IMGUI_TEXT_COLOR_2").c_str(), nullptr);
@@ -550,6 +802,9 @@ namespace {
     style.Colors[ImGuiCol_TitleBgActive] = ImVec4{ 0.15f, 0.1505f, 0.151f, 1.0f };
     style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4{ 0.15f, 0.1505f, 0.151f, 1.0f };
     int theme = (int)strtoul(ngs::fs::environment_get_variable("IMGUI_DIALOG_THEME").c_str(), nullptr, 10);
+    #if !defined(IFD_USE_BASIC_ICONS)
+    theme = 2;
+    #endif
     if (theme == -1) {
       ImGui::StyleColorsClassic();
     } else if (theme == 0) {
@@ -742,6 +997,7 @@ namespace {
         if (propsId) {
           hWnd = (HWND)SDL_GetPointerProperty(propsId, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
           if (hWnd) {
+            SwitchToDarkThemeRelativeToCurrentTheme(hWnd);
             SetWindowLongPtrW(hWnd, GWL_STYLE, GetWindowLongPtrW(hWnd, GWL_STYLE) & ~(WS_MAXIMIZEBOX | WS_MINIMIZEBOX));
             SetWindowLongPtrW(hWnd, GWL_EXSTYLE, GetWindowLongPtrW(hWnd, GWL_EXSTYLE) |
             ((ngs::fs::environment_get_variable("IMGUI_DIALOG_PARENT").empty()) ? WS_EX_TOPMOST : 0));
