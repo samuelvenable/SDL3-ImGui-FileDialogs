@@ -96,11 +96,13 @@ SDL_Window *dialog = nullptr;
 
 namespace {
 
+  #if !defined(IFD_USE_BASIC_ICONS)
   typedef struct {
     float red;
     float green;
     float blue;
   } RGBValues;
+  #endif
 
   void message_pump() {
     #if defined(_WIN32)
@@ -165,6 +167,7 @@ namespace {
     return icon;
   }
 
+  #if !defined(IFD_USE_BASIC_ICONS)
   BOOL isLightTheme() {
     DWORD value = 1;
     DWORD dataSize = sizeof(value);
@@ -221,9 +224,8 @@ namespace {
     result.blue = (float)(215 / 255);
     return result; 
   }
-
-  #elif (defined(__APPLE__) && defined(__MACH__))
-
+  #endif
+  #elif ((defined(__APPLE__) && defined(__MACH__)) && !defined(IFD_USE_BASIC_ICONS))
   RGBValues GetWindowColor() {
     @autoreleasepool {
       [NSApplication sharedApplication];
@@ -280,9 +282,7 @@ namespace {
       return result;
     }
   }
-
   #elif (((defined(__linux__) && !defined(__ANDROID__)) || (defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__) || defined(__OpenBSD__)) || defined(__sun)) && !defined(IFD_USE_BASIC_ICONS))
-
   bool gtkinit = false;
   bool isDarkTheme() {
     if (!gtkinit) {
