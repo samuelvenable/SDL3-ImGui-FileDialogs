@@ -60,12 +60,17 @@
 #include <sys/stat.h>
 #if defined(_WIN32)
 #include <windows.h>
+#include <dwmapi.h>
 #define HOME_PATH "USERPROFILE"
 #else
 #if (defined(__APPLE__) && defined(__MACH__))
 #include <AppKit/AppKit.h>
 #elif ((defined(__linux__) && !defined(__ANDROID__)) || (defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__) || defined(__OpenBSD__)) || defined(__sun))
 #include <X11/Xlib.h>
+#if !defined(IFD_USE_BASIC_ICONS)
+#include <gio/gio.h>
+#include <gtk/gtk.h>
+#endif
 #endif
 #include <unistd.h>
 #define HOME_PATH "HOME"
