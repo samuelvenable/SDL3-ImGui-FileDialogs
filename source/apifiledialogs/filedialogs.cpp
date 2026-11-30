@@ -165,22 +165,22 @@ namespace {
     return icon;
   }
 
-  void SwitchToDarkThemeRelativeToCurrentTheme(HWND hWnd) {
+  BOOL isLightTheme() {
     DWORD value = 1;
     DWORD dataSize = sizeof(value);
     LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &value, &dataSize);
-    BOOL isLightTheme = ((status == ERROR_SUCCESS) ? (value == 1) : TRUE);
-    BOOL isDarkTheme = !isLightTheme;
+    BOOL result = ((status == ERROR_SUCCESS) ? (value == 1) : TRUE);
+    return result;
+  }
+
+  void SwitchToDarkThemeRelativeToCurrentTheme(HWND hWnd) {
+    BOOL isDarkTheme = !isLightTheme();
     DwmSetWindowAttribute(hWnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &isDarkTheme, sizeof(isDarkTheme));
   }
 
   RGBValues GetWindowColor() {
-    DWORD value = 1;
-    DWORD dataSize = sizeof(value);
-    LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &value, &dataSize);
-    BOOL isLightTheme = ((status == ERROR_SUCCESS) ? (value == 1) : TRUE);
     RGBValues result = { 0.0, 0.0, 0.0 };
-    if (isLightTheme) {
+    if (isLightTheme()) {
       result.red = (float)(243 / 255);
       result.green = (float)(243 / 255);
       result.blue = (float)(243 / 255);
@@ -193,12 +193,8 @@ namespace {
   }
 
   RGBValues GetTextColor() {
-    DWORD value = 1;
-    DWORD dataSize = sizeof(value);
-    LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &value, &dataSize);
-    BOOL isLightTheme = ((status == ERROR_SUCCESS) ? (value == 1) : TRUE);
     RGBValues result = { 0.0, 0.0, 0.0 };
-    if (isLightTheme) {
+    if (isLightTheme()) {
       result.red = (float)(0 / 255);
       result.green = (float)(0 / 255);
       result.blue = (float)(0 / 255);
