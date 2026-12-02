@@ -216,7 +216,7 @@ namespace {
   }
 
   RGBValues GetAccentColor() {
-    DWORD color = 0;
+    DWORD rgbColor = 0;
     BOOL opaque = FALSE;
     RGBValues result = { 0.0, 0.0, 0.0 };
     if (SUCCEEDED(DwmGetColorizationColor(&rgbColor, &opaque))) {
