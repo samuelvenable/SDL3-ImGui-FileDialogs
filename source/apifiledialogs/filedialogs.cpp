@@ -1161,21 +1161,33 @@ namespace ngs::im {
   }
 
   double system_get_background_color() {
+    #if defined(IFD_USE_SYSTEM_THEME)
     RGBValues rgbColor = GetWindowColor();
     return NormalizedRGBTo24BitRGB(rgbColor.red, rgbColor.green, rgbColor.blue);
+    #else
+    return -1;
+    #endif
   }
 
   double system_get_foreground_color() {
+    #if defined(IFD_USE_SYSTEM_THEME)
     RGBValues rgbColor = GetTextColor();
     return NormalizedRGBTo24BitRGB(rgbColor.red, rgbColor.green, rgbColor.blue);
+    #else
+    return -1;
+    #endif
   }
 
   double system_get_accent_color() {
+    #if defined(IFD_USE_SYSTEM_THEME)
     RGBValues rgbColor = GetAccentColor();
     return NormalizedRGBTo24BitRGB(rgbColor.red, rgbColor.green, rgbColor.blue);
+    #else
+    return -1;
+    #endif
   }
 
-  #if defined(_WIN32)
+  #if (defined(_WIN32) && defined(IFD_USE_SYSTEM_THEME))
   static BOOL CALLBACK EnumWindowsProc(HWND hWnd, LPARAM lParam) {
     DWORD hWndProcessId = 0;
     GetWindowThreadProcessId(hWnd, &hWndProcessId);
@@ -1187,7 +1199,7 @@ namespace ngs::im {
   #endif
 
   void system_setup_border_color() {
-    #if defined(_WIN32)
+    #if (defined(_WIN32) && defined(IFD_USE_SYSTEM_THEME))
     EnumWindows(EnumWindowsProc, 0);
     #endif
   }
