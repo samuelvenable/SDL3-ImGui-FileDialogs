@@ -31,6 +31,7 @@
 #endif
 
 #include <cctype>
+#include <cstdint>
 #include <climits>
 #include <cstdlib>
 #include <algorithm>
@@ -108,6 +109,13 @@ namespace {
     float green;
     float blue;
   } RGBValues;
+
+  uint32_t NormalizedRGBTo24BitRGB(const float r, const float g, const float b) {
+    uint8_t R = (uint8_t)(r * 255.0f);
+    uint8_t G = (uint8_t)(g * 255.0f);
+    uint8_t B = (uint8_t)(b * 255.0f);
+    return ((uint32_t)(B << 16) | (uint32_t)(G << 8)  | (uint32_t)R);
+  }
   #endif
 
   void message_pump() {
@@ -1152,6 +1160,38 @@ namespace ngs::im {
     return result;
   }
 
+  double system_get_background_color() {
+    RGBValues rgbColor = GetWindowColor();
+    return NormalizedRGBTo24BitRGB(rgbColor.red, rgbColor.green, rgbColor.blue);
+  }
+
+  double system_get_foreground_color() {
+    RGBValues rgbColor = GetTextColor();
+    return NormalizedRGBTo24BitRGB(rgbColor.red, rgbColor.green, rgbColor.blue);
+  }
+
+  double system_get_accent_color() {
+    RGBValues rgbColor = GetAccentColor();
+    return NormalizedRGBTo24BitRGB(rgbColor.red, rgbColor.green, rgbColor.blue);
+  }
+
+  #if defined(_WIN32)
+  static BOOL CALLBACK EnumWindowsProc(HWND hWnd, LPARAM lParam) {
+    DWORD hWndProcessId = 0;
+    GetWindowThreadProcessId(hWnd, &hWndProcessId);
+    if (hWndProcessId == GetCurrentProcessId()) {
+      SwitchToDarkThemeRelativeToCurrentTheme(hWnd);
+    }
+    return TRUE;
+  }
+  #endif
+
+  void system_setup_border_color() {
+    #if defined(_WIN32)
+    EnumWindows(EnumWindowsProc, 0);
+    #endif
+  }
+
 } // namespace ngs::im
 
 char *get_open_filename(char *filter, char *fname) {
@@ -1228,4 +1268,20 @@ char *get_string(char *message, char *defstr) {
 
 double get_number(char *message, double defnum) {
   return ngs::im::get_number(message, defnum);
+}
+
+double system_get_background_color() {
+  return ngs::im::system_get_background_color();
+}
+
+double system_get_foreground_color() {
+  return ngs::im::system_get_foreground_color();
+}
+
+double system_get_accent_color() {
+  return ngs::im::system_get_accent_color();
+}
+
+void system_setup_border_color() {
+  ngs::im::system_setup_border_color();
 }
