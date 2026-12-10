@@ -103,7 +103,7 @@ SDL_Window *dialog = nullptr;
 
 namespace {
 
-  #if defined(IFD_USE_SYSTEM_THEME)
+  #if ((defined(_WIN32) || defined(__APPLE__) || (defined(__linux__) && !defined(__ANDROID__)) || (defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__) || defined(__OpenBSD__)) || defined(__sun)) && defined(IFD_USE_SYSTEM_THEME))
   typedef struct {
     float red;
     float green;
@@ -111,9 +111,9 @@ namespace {
   } RGBValues;
 
   uint32_t NormalizedRGBTo24BitRGB(const float r, const float g, const float b) {
-    uint8_t R = (uint8_t)(r * 255.0f);
-    uint8_t G = (uint8_t)(g * 255.0f);
-    uint8_t B = (uint8_t)(b * 255.0f);
+    uint8_t R = (uint8_t)(r * 255.0);
+    uint8_t G = (uint8_t)(g * 255.0);
+    uint8_t B = (uint8_t)(b * 255.0);
     return ((uint32_t)(B << 16) | (uint32_t)(G << 8)  | (uint32_t)R);
   }
   #endif
