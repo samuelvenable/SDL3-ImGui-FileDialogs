@@ -110,7 +110,7 @@ namespace {
     float blue;
   } RGBValues;
 
-  uint32_t NormalizedRGBTo24BitRGB(const float r, const float g, const float b) {
+  uint32_t NormalizedRGBTo24BitRGB(float r, float g, float b) {
     uint8_t R = (uint8_t)(r * 255.0);
     uint8_t G = (uint8_t)(g * 255.0);
     uint8_t B = (uint8_t)(b * 255.0);
