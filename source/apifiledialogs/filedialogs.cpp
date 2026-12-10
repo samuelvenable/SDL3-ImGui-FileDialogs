@@ -1184,7 +1184,7 @@ namespace ngs::im {
   }
 
   double system_get_background_color() {
-    #if defined(IFD_USE_SYSTEM_THEME)
+    #if ((defined(_WIN32) || defined(__APPLE__) || (defined(__linux__) && !defined(__ANDROID__)) || (defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__) || defined(__OpenBSD__)) || defined(__sun)) && defined(IFD_USE_SYSTEM_THEME))
     RGBValues rgbColor = GetWindowColor();
     return NormalizedRGBTo24BitRGB(rgbColor.red, rgbColor.green, rgbColor.blue);
     #else
@@ -1193,7 +1193,7 @@ namespace ngs::im {
   }
 
   double system_get_foreground_color() {
-    #if defined(IFD_USE_SYSTEM_THEME)
+    #if ((defined(_WIN32) || defined(__APPLE__) || (defined(__linux__) && !defined(__ANDROID__)) || (defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__) || defined(__OpenBSD__)) || defined(__sun)) && defined(IFD_USE_SYSTEM_THEME))
     RGBValues rgbColor = GetTextColor();
     return NormalizedRGBTo24BitRGB(rgbColor.red, rgbColor.green, rgbColor.blue);
     #else
@@ -1202,7 +1202,7 @@ namespace ngs::im {
   }
 
   double system_get_accent_color() {
-    #if defined(IFD_USE_SYSTEM_THEME)
+    #if ((defined(_WIN32) || defined(__APPLE__) || (defined(__linux__) && !defined(__ANDROID__)) || (defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__) || defined(__OpenBSD__)) || defined(__sun)) && defined(IFD_USE_SYSTEM_THEME))
     RGBValues rgbColor = GetAccentColor();
     return NormalizedRGBTo24BitRGB(rgbColor.red, rgbColor.green, rgbColor.blue);
     #else
