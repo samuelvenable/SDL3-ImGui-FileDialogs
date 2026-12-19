@@ -1,5 +1,7 @@
 # SDL3 ImGui File Dialogs - CLI and Client Library
 
+Create Dear ImGui Dialog Boxes, (Both File Selection and Beyond), in C++
+
 ![Windows](win32.gif)
 
 ![macOS](macos.gif)
