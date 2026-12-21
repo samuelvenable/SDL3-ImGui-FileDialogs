@@ -588,6 +588,9 @@ namespace {
     if (ngs::fs::environment_get_variable("IMGUI_DIALOG_FULLSCREEN").empty()) {
       ngs::fs::environment_set_variable("IMGUI_DIALOG_FULLSCREEN", std::to_string(0));
     }
+    if (ngs::fs::environment_get_variable("IMGUI_DIALOG_COLORWHEEL").empty()) {
+      ngs::fs::environment_set_variable("IMGUI_DIALOG_COLORWHEEL", std::to_string(0));
+    }
     if (ngs::fs::environment_get_variable("IMGUI_DIALOG_CANCELABLE").empty()) {
       ngs::fs::environment_set_variable("IMGUI_DIALOG_CANCELABLE", std::to_string(0));
     }
@@ -602,6 +605,11 @@ namespace {
     }
     if (ngs::fs::environment_get_variable("IMGUI_DIALOG_FULLSCREEN") != std::to_string(0)) {
       ngs::fs::environment_set_variable("IMGUI_DIALOG_FULLSCREEN", std::to_string(1));
+    }
+    ImGuiColorEditFlags wheel_flag = 0;
+    if (ngs::fs::environment_get_variable("IMGUI_DIALOG_COLORWHEEL") != std::to_string(0)) {
+      ngs::fs::environment_set_variable("IMGUI_DIALOG_COLORWHEEL", std::to_string(1));
+      wheel_flag = ImGuiColorEditFlags_PickerHueWheel;
     }
     #if defined(_WIN32)
     if (ngs::fs::environment_get_variable("IMGUI_DIALOG_PARENT").empty() ||
@@ -998,8 +1006,7 @@ namespace {
           ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (avail_w - wheel_size) * 0.5f);
         }
         ImGui::SetNextItemWidth(wheel_size);
-        if (ImGui::ColorPicker3("##WheelOnly", picked_color,
-          ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_NoAlpha | ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_DisplayRGB)) {
+        if (ImGui::ColorPicker3("##WheelOnly", picked_color, ImGuiColorEditFlags_NoAlpha | ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_DisplayRGB | wheel_flag)) {
           float new_h, new_s, new_v;
           ImGui::ColorConvertRGBtoHSV(picked_color[0], picked_color[1], picked_color[2], new_h, new_s, new_v);
           if (new_v > 0.0f) {
