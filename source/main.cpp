@@ -84,6 +84,8 @@ int main(int argc, const char **argv) {
       std::cout << "    --get-save-filename-ext  filter fname dir title" << "\n";
       std::cout << "    --get-directory          dname                 " << "\n";
       std::cout << "    --get-directory-alt      capt   root           " << "\n";
+      std::cout << "    --get-color              defcol                " << "\n";
+      std::cout << "    --get-color-ext          defcol title          " << "\n";
     }
     return 0;
   } else if (argc == 3 && strcmp(argv[1], "--show-message") == 0) {
