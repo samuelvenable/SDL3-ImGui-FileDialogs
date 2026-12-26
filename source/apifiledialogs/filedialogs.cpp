@@ -594,6 +594,9 @@ namespace {
     if (ngs::fs::environment_get_variable("IMGUI_DIALOG_CANCELABLE").empty()) {
       ngs::fs::environment_set_variable("IMGUI_DIALOG_CANCELABLE", std::to_string(0));
     }
+    if (ngs::fs::environment_get_variable("IMGUI_DIALOG_CANCELED").empty()) {
+      ngs::fs::environment_set_variable("IMGUI_DIALOG_CANCELED", std::to_string(0));
+    }
     if (ngs::fs::environment_get_variable("IMGUI_DIALOG_PASSWORD").empty()) {
       ngs::fs::environment_set_variable("IMGUI_DIALOG_PASSWORD", std::to_string(0));
     }
@@ -945,9 +948,9 @@ namespace {
         msgbox.Open();
         int selected = msgbox.Draw();
         switch (selected) {
-          case 0: result = ""; break;
-          case 1: result = msgbox.Result; break;
-          case 2: result = ""; break;
+          case 0: result = ""; ngs::fs::environment_set_variable("IMGUI_DIALOG_CANCELED", std::to_string(1)); break;
+          case 1: result = msgbox.Result; ngs::fs::environment_set_variable("IMGUI_DIALOG_CANCELED", std::to_string(0)); break;
+          case 2: result = ""; ngs::fs::environment_set_variable("IMGUI_DIALOG_CANCELED", std::to_string(1)); break;
         }
         ImGui::PopID();
         if (selected) goto finish;
@@ -971,9 +974,9 @@ namespace {
         msgbox.Open();
         int selected = msgbox.Draw();
         switch (selected) {
-          case 0: result = ""; break;
-          case 1: result = msgbox.Result; break;
-          case 2: result = ""; break;
+          case 0: result = ""; ngs::fs::environment_set_variable("IMGUI_DIALOG_CANCELED", std::to_string(1)); break;
+          case 1: result = msgbox.Result; ngs::fs::environment_set_variable("IMGUI_DIALOG_CANCELED", std::to_string(0)); break;
+          case 2: result = ""; ngs::fs::environment_set_variable("IMGUI_DIALOG_CANCELED", std::to_string(1)); break;
         }
         ImGui::PopID();
         if (selected) goto finish;
@@ -1274,13 +1277,13 @@ namespace ngs::im {
     result2 = string_replace_all(result2, "\f", "");
     result2 = string_replace_all(result2, "\r", "");
     result2 = string_replace_all(result2, "\a", "");
-    return ((result2.empty()) ? defstr : result);
+    return ((result2.empty()) ? "" : result);
   }
 
   double get_number(string message, double defnum) {
     string strres = file_dialog_helper("", "", "", ngs::fs::environment_get_variable("IMGUI_DIALOG_CAPTION"), numberInputBox, message, remove_trailing_zeros(defnum));
     bool isnumber = (!strres.empty() && ((strres.length() >= 2 && (strres[0] == '-' || strres[0] == '+') && isdigit(strres[1])) || isdigit(strres[0])));
-    double result = strtod(((strres.empty() || !isnumber) ? remove_trailing_zeros(defnum).c_str() : strres.c_str()), nullptr);
+    double result = strtod(((strres.empty() || !isnumber) ? "0" : strres.c_str()), nullptr);
     if (result < DIGITS_MIN) result = DIGITS_MIN;
     if (result > DIGITS_MAX) result = DIGITS_MAX;
     return result;
